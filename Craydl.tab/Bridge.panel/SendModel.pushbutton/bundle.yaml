@@ -1,0 +1,2 @@
+title: "Send to\nCraydl"
+tooltip: "Send the bound model's new work to the linked Craydl job as a new model version. Requires Connect and Link Job. Changes nothing in the model."

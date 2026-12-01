@@ -6,30 +6,15 @@ import json
 
 from craydl_bridge import params, seed
 
-SCHEMA = "craydl.revit.snapshot/2"
-PRODUCT_CATEGORIES = frozenset(
-    [
-        "OST_PlumbingFixtures",
-        "OST_LightingFixtures",
-        "OST_LightingDevices",
-        "OST_Casework",
-        "OST_SpecialityEquipment",
-        "OST_Furniture",
-        "OST_FurnitureSystems",
-        "OST_ElectricalFixtures",
-        "OST_ElectricalEquipment",
-        "OST_MechanicalEquipment",
-        "OST_Doors",
-        "OST_Windows",
-        "OST_GenericModel",
-    ]
-)
+SCHEMA = "craydl.revit.snapshot/3"
+PRODUCT_CATEGORIES = params.PRODUCT_CATEGORIES
 STARTER_ROOM_NAMES = seed.STARTER_ROOM_NAMES
 _UNUSABLE_NUMBERS = frozenset(["", "na", "none", "notatype", "tbd", "model"])
 
 TEXT = {
     "not_set_up": "Craydl parameters are not fully bound; Link Job adds the missing fields.",
     "not_linked": "The model has no valid job ID; use Link Job to link it.",
+    "not_bound": "This model's job link has no binding ID. Where Craydl records model bindings, run Link Job to confirm the phase that holds the new work.",
     "no_placed_rooms": "No room has an area in the chosen phase. Place the rooms that are waiting, or run the check on the phase that holds the rooms.",
     "starter_rooms": "Starter rooms from the template remain with no area; place the ones you need and remove the leftovers.",
     "rooms_waiting_to_be_placed": "These rooms already have Craydl IDs but have no area; place them with Revit's Room tool or check their boundaries.",
@@ -45,7 +30,7 @@ TEXT = {
     "custom_items": "These in-place families are not counted as products; review them as custom items.",
     "products_outside_rooms": "These products have no room reference; review their placement and the room boundaries.",
     "repeated_materials": "Material names are repeated at least a hundred times; review and consolidate redundant materials.",
-    "template_linked": "The template carries a job ID; clear it before reusing the template.",
+    "template_linked": "The template carries a job ID or binding ID; clear them before reusing the template.",
     "template_room_ids": "Template rooms carry Craydl IDs; clear the stamps before reusing the template.",
     "template_rooms": "The template contains rooms; remove project rooms before reusing it.",
     "template_project_fields": "The template has client or status fields filled in; clear project-specific values.",
@@ -126,6 +111,8 @@ _SHAPE = {
         "cloud_project_guid": "text",
         "cloud_model_guid": "text",
         "job_id": "text",
+        "binding_id": "text",
+        "design_options": ["text"],
         "set_up": "bool",
         "project_info": {
             "name": "text",
@@ -147,6 +134,7 @@ _SHAPE = {
             "located": "bool",
             "area_sf": "number",
             "stamp": "text",
+            "design_option": "text",
         }
     ],
     "items": [
@@ -165,6 +153,9 @@ _SHAPE = {
             "created_phase": "text",
             "demolished_phase": "text",
             "room_unique_id": "text",
+            "design_option": "text",
+            "selection_stamp": "text",
+            "product_stamp": "text",
         }
     ],
     "hosts": [
@@ -566,14 +557,12 @@ def model_report(snapshot, new_phase):
         "skipped_elements": snapshot["counts"]["skipped_elements"],
     }
     findings = []
-    set_up = snapshot["model"]["set_up"]
+    model = snapshot["model"]
+    set_up = model["set_up"]
+    linked = params.is_job_id(model["job_id"])
     _finding(findings, "not_set_up", "fix", int(not set_up))
-    _finding(
-        findings,
-        "not_linked",
-        "fix",
-        int(not params.is_job_id(snapshot["model"]["job_id"])),
-    )
+    _finding(findings, "not_linked", "fix", int(not linked))
+    _finding(findings, "not_bound", "note", int(linked and model["binding_id"] == ""))
     _room_findings(findings, rooms, placed, chosen, set_up)
     created_phases = set(row["created_phase"] for row in items + hosts)
     _finding(
@@ -604,7 +593,13 @@ def template_report(snapshot):
         "skipped_elements": snapshot["counts"]["skipped_elements"],
     }
     findings = []
-    _finding(findings, "template_linked", "fix", int(snapshot["model"]["job_id"] != ""))
+    model = snapshot["model"]
+    _finding(
+        findings,
+        "template_linked",
+        "fix",
+        int(model["job_id"] != "" or model["binding_id"] != ""),
+    )
     _finding(
         findings, "template_room_ids", "fix", sum(1 for room in rooms if room["stamp"])
     )

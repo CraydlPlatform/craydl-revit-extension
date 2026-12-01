@@ -4,7 +4,7 @@ from __future__ import unicode_literals
 
 from pyrevit import forms, revit, script
 
-from craydl_bridge import host, host_rooms_ui, params, seed
+from craydl_bridge import binding, host, host_rooms_ui, params, seed
 from craydl_bridge.client import CraydlError
 
 TITLE = "Craydl Match Rooms"
@@ -186,10 +186,11 @@ def report_lines(plan, actions, result, model_rooms, send_targets):
             )
 
 
-def report(plan, actions, result, model_rooms, send_targets=()):
+def report(binding_line, plan, actions, result, model_rooms, send_targets=()):
     lines = list(report_lines(plan, actions, result, model_rooms, send_targets))
     script.get_output().show()
     # Keep Revit text as Unicode all the way to pyRevit's output window.
+    print(binding_line)
     if lines:
         print(
             "Craydl Match Rooms report: Result | Model room | Number | Phase | Craydl room | Detail"
@@ -246,10 +247,30 @@ def main():
     except Exception as error:
         forms.alert("%s\nNothing was changed." % error, title=TITLE)
         return
+    try:
+        tools = client.list_tools()
+        can_send = CREATE_ROOM in tools
+        found = {"state": "unavailable", "binding": None}
+        if binding.available(tools):
+            records = client.read_all("job_model_bindings", {"job_id": job_id})
+            stamp = host.read_stamp(
+                doc.ProjectInformation, params.PARAMETERS[4]["guid"]
+            )
+            found = binding.state(records, stamp, host.model_identity(doc))
+        state, record = found["state"], found["binding"] or {}
+        if state == "bound" and record.get("survey_only"):
+            state = "bound_survey"
+        binding_line = binding.TEXT[state].format(**record)
+    except Exception as error:
+        forms.alert(
+            "Could not read the job or rooms: %s\nNothing was changed." % error,
+            title=TITLE,
+        )
+        return
     phase = forms.ask_for_one_item(
         phases,
-        default=phases[-1],
-        prompt="Choose the phase for new rooms.",
+        default=binding.default_phase(found, phases),
+        prompt="Choose the phase for new rooms.\n\n" + binding_line,
         title=TITLE,
     )
     if phase is None:
@@ -265,7 +286,6 @@ def main():
         if not isinstance(job, dict) or job.get("id") != job_id:
             raise CraydlError("protocol", "Invalid linked-job reply.")
         rooms = client.read_all("job_rooms", {"job_id": job_id})
-        can_send = CREATE_ROOM in client.list_tools()
         model_rooms = host.read_model_rooms(doc)
         plan = seed.plan_rooms(rooms, model_rooms, phase)
     except Exception as error:
@@ -279,7 +299,7 @@ def main():
             plan["state"], "No Craydl room is waiting for a decision. See the report."
         )
         forms.alert(message, title=TITLE, warn_icon=False)
-        report(plan, [], empty_result(), model_rooms)
+        report(binding_line, plan, [], empty_result(), model_rooms)
         return
     heading = "%s | %s" % (
         job.get("name") or "(unnamed job)",
@@ -289,7 +309,7 @@ def main():
     if not actions:
         message = "Cancelled." if actions is None else "Nothing was selected."
         forms.alert(message + " Nothing was changed.", title=TITLE, warn_icon=False)
-        report(plan, [], empty_result(), model_rooms)
+        report(binding_line, plan, [], empty_result(), model_rooms)
         return
     try:
         current_job_id = host.read_stamp(doc.ProjectInformation, job_guid)
@@ -327,10 +347,10 @@ def main():
                 % error,
                 title=TITLE,
             )
-            report(plan, actions, result, model_rooms)
+            report(binding_line, plan, actions, result, model_rooms)
             return
     classify_sent_links(result, send_targets)
-    report(plan, actions, result, model_rooms, send_targets)
+    report(binding_line, plan, actions, result, model_rooms, send_targets)
     skipped = sum(
         len(result[key]) for key in ("skipped", "not_sent", "unlinked", "uncertain")
     )

@@ -2,5 +2,6 @@ layout:
   - Connect
   - LinkJob
   - MatchRooms
+  - SendModel
   - "---"
   - CheckModel

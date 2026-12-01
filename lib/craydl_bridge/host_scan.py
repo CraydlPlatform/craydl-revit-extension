@@ -92,10 +92,11 @@ def _room(doc, room):
         "located": room.Location is not None,
         "area_sf": round(room.Area, 1),
         "stamp": host.read_stamp(room, params.PARAMETERS[1]["guid"]) or "",
+        "design_option": host.design_option_label(doc, room),
     }
 
 
-def _item(element, phases, phase_names):
+def _item(doc, element, phases, phase_names):
     if element.Category is None or element.Category.CategoryType != CategoryType.Model:
         return None
     created = _phase(element.CreatedPhaseId, phase_names)
@@ -117,6 +118,9 @@ def _item(element, phases, phase_names):
         "created_phase": created,
         "demolished_phase": _phase(element.DemolishedPhaseId, phase_names),
         "room_unique_id": _room_id(element, phases),
+        "design_option": host.design_option_label(doc, element),
+        "selection_stamp": host.read_stamp(element, params.PARAMETERS[2]["guid"]) or "",
+        "product_stamp": host.read_stamp(element, params.PARAMETERS[3]["guid"]) or "",
     }
 
 
@@ -158,17 +162,7 @@ def read_snapshot(doc, taken_at):
     phases = list(doc.Phases)
     phase_names = dict((phase.Id.Value, phase.Name) for phase in phases)
     info = doc.ProjectInformation
-    cloud_project_guid, cloud_model_guid = "", ""
-    if doc.IsModelInCloud:
-        try:
-            cloud = doc.GetCloudModelPath()
-            # Assign together: a failure reading either GUID leaves both empty.
-            cloud_project_guid, cloud_model_guid = (
-                cloud.GetProjectGUID().ToString(),
-                cloud.GetModelGUID().ToString(),
-            )
-        except Exception:
-            pass
+    identity = host.model_identity(doc)
     snapshot = {
         "schema": check.SCHEMA,
         "extension_version": __version__,
@@ -178,12 +172,15 @@ def read_snapshot(doc, taken_at):
             "is_cloud": doc.IsModelInCloud,
             "is_workshared": doc.IsWorkshared,
             "is_template": is_template_path(doc.PathName),
-            "cloud_project_guid": cloud_project_guid,
-            "cloud_model_guid": cloud_model_guid,
+            "cloud_project_guid": identity["cloud_project_guid"],
+            "cloud_model_guid": identity["cloud_model_guid"],
             "job_id": host.read_stamp(info, params.PARAMETERS[0]["guid"]) or "",
+            "binding_id": host.read_stamp(info, params.PARAMETERS[4]["guid"]) or "",
+            "design_options": host.design_options(doc),
             "set_up": all(
                 row["action"] == "ok"
                 for row in params.binding_plan(host.project_parameters(doc))
+                if row["name"] in params.ROOM_CHECK_FIELDS
             ),
             "project_info": {
                 "name": info.Name or "",
@@ -215,7 +212,7 @@ def read_snapshot(doc, taken_at):
         snapshot["rooms"].append(row)
     for element in FilteredElementCollector(doc).OfClass(FamilyInstance):
         try:
-            row = _item(element, phases, phase_names)
+            row = _item(doc, element, phases, phase_names)
         except Exception:
             _skip(element, skipped)
             continue

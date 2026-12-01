@@ -22,16 +22,19 @@ from System.Security.Cryptography import DataProtectionScope, ProtectedData
 from Autodesk.Revit.DB import (
     BuiltInCategory,
     BuiltInParameter,
+    CheckoutStatus,
     DesignOption,
     ElementId,
     ExternalDefinitionCreationOptions,
     FilteredElementCollector,
     GroupTypeId,
+    ModelUpdatesStatus,
     SharedParameterElement,
     SpecTypeId,
     SubTransaction,
     Transaction,
     TransactionStatus,
+    WorksharingUtils,
 )
 
 from craydl_bridge import __version__, params, settings
@@ -240,7 +243,9 @@ def bind_missing_parameters(doc, confirmed):
     existing = _bindings(doc)
     changes = binding_changes(existing)
     if changes != confirmed:
-        raise ValueError("The Craydl parameter bindings changed. Preview the edit again.")
+        raise ValueError(
+            "The Craydl parameter bindings changed. Preview the edit again."
+        )
     if not changes:
         return False
 
@@ -289,6 +294,69 @@ def write_stamp(element, guid, text):
         )
     if not parameter.Set(text):
         raise ValueError("Revit refused to write the Craydl stamp.")
+
+
+def model_identity(doc):
+    cloud_project_guid, cloud_model_guid = "", ""
+    if doc.IsModelInCloud:
+        try:
+            cloud = doc.GetCloudModelPath()
+            # Read both or neither; Craydl accepts the GUIDs only as a pair.
+            cloud_project_guid, cloud_model_guid = (
+                cloud.GetProjectGUID().ToString(),
+                cloud.GetModelGUID().ToString(),
+            )
+        except Exception:
+            pass
+    return {
+        "title": doc.Title,
+        "cloud_project_guid": cloud_project_guid,
+        "cloud_model_guid": cloud_model_guid,
+    }
+
+
+def design_option_label(doc, element_or_option):
+    option = (
+        element_or_option
+        if isinstance(element_or_option, DesignOption)
+        else element_or_option.DesignOption
+    )
+    if option is None:
+        return ""
+    set_id = option.get_Parameter(BuiltInParameter.OPTION_SET_ID).AsElementId()
+    name = option.Name
+    suffix = " (primary)"
+    if name.endswith(suffix):
+        name = name[: -len(suffix)]
+    return "%s : %s" % (doc.GetElement(set_id).Name, name)
+
+
+def design_options(doc):
+    return sorted(
+        design_option_label(doc, option)
+        for option in FilteredElementCollector(doc).OfClass(DesignOption)
+    )
+
+
+def project_information_blocked(doc):
+    if not doc.IsWorkshared:
+        return None
+    info_id = doc.ProjectInformation.Id
+    if (
+        WorksharingUtils.GetCheckoutStatus(doc, info_id)
+        == CheckoutStatus.OwnedByOtherUser
+    ):
+        return "owned"
+    if WorksharingUtils.GetModelUpdatesStatus(doc, info_id) not in (
+        ModelUpdatesStatus.CurrentWithCentral,
+        ModelUpdatesStatus.NotYetInCentral,
+    ):
+        return "out_of_date"
+    return None
+
+
+def is_template(doc):
+    return doc.PathName.lower().endswith(".rte")
 
 
 def editing_design_option(doc):

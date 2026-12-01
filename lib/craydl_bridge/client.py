@@ -197,14 +197,29 @@ class CraydlClient(object):
 
         action_id = reply.get("action_id")
         target = reply.get("target")
+        version_keys = {
+            "start_model_version": ("job_id",),
+            "add_model_version_elements": ("job_id", "version_id"),
+            "complete_model_version": ("job_id", "version_id"),
+        }.get(name, ())
+        for key in version_keys:
+            value = target.get(key) if isinstance(target, dict) else None
+            if not isinstance(value, _TEXT_TYPES) or value != arguments.get(key):
+                raise CraydlError(
+                    "protocol",
+                    "The model version proposal did not name the requested %s."
+                    % ("job" if key == "job_id" else "version"),
+                )
         if not isinstance(action_id, _TEXT_TYPES) or not isinstance(target, dict):
             raise CraydlError("uncertain", _UNCERTAIN_WRITE)
-        # CD4A binds a room proposal to the job the modeler saw before Apply.
-        if name == "create_job_room":
+        # These Revit proposals must name the job the modeler confirmed.
+        if name in ("create_job_room", "bind_job_model", "update_job_model_binding"):
             job_id = target.get("job_id")
             if not isinstance(job_id, _TEXT_TYPES) or job_id != arguments.get("job_id"):
+                label = "room" if name == "create_job_room" else "binding"
                 raise CraydlError(
-                    "protocol", "The room proposal did not name the requested job."
+                    "protocol",
+                    "The %s proposal did not name the requested job." % label,
                 )
         for key, value in target.items():
             if (

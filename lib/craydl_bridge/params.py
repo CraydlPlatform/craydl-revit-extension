@@ -3,6 +3,25 @@
 from __future__ import unicode_literals
 
 
+PRODUCT_CATEGORIES = frozenset(
+    [
+        "OST_PlumbingFixtures",
+        "OST_LightingFixtures",
+        "OST_LightingDevices",
+        "OST_Casework",
+        "OST_SpecialityEquipment",
+        "OST_Furniture",
+        "OST_FurnitureSystems",
+        "OST_ElectricalFixtures",
+        "OST_ElectricalEquipment",
+        "OST_MechanicalEquipment",
+        "OST_Doors",
+        "OST_Windows",
+        "OST_GenericModel",
+    ]
+)
+ROOM_CHECK_FIELDS = frozenset(("Craydl_JobID", "Craydl_RoomID"))
+
 PARAMETERS = [
     {
         "name": name,
@@ -20,8 +39,21 @@ PARAMETERS = [
             ["OST_ProjectInformation"],
         ),
         ("Craydl_RoomID", "d205d5ea-9764-47d0-93fe-42bba38a38e7", ["OST_Rooms"]),
-        ("Craydl_SelectionID", "978539d5-a966-4323-801a-018e6c11c1d9", []),
-        ("Craydl_ProductID", "cbcab026-79bc-4398-9db4-db6bf3a4f722", []),
+        (
+            "Craydl_SelectionID",
+            "978539d5-a966-4323-801a-018e6c11c1d9",
+            PRODUCT_CATEGORIES,
+        ),
+        (
+            "Craydl_ProductID",
+            "cbcab026-79bc-4398-9db4-db6bf3a4f722",
+            PRODUCT_CATEGORIES,
+        ),
+        (
+            "Craydl_BindingID",
+            "70e1fcb2-4ee3-4eba-b8c2-1968bab3d12d",
+            ["OST_ProjectInformation"],
+        ),
     ]
 ]
 

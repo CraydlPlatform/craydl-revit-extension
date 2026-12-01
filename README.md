@@ -17,8 +17,9 @@ The tools never save or sync the model. Save or sync yourself when you are ready
    ```
 
    This installs a Git-backed `Craydl.extension`; no GitHub login is required.
-3. Restart Revit, or reload pyRevit. Look for **Craydl → Bridge** and the four
-   buttons: **Connect**, **Link Job**, **Match Rooms** and **Check Model**.
+3. Restart Revit, or reload pyRevit. Look for **Craydl → Bridge** and the five
+   buttons: **Connect**, **Link Job**, **Match Rooms**, **Send to Craydl** and
+   **Check Model**.
 
 ### Update
 
@@ -45,8 +46,9 @@ new released copy, or remove it before switching to URL installation.
 ## Connect
 
 1. In Craydl, open **Settings → Connected Agents** and create your own token.
-   Leave **both direct-action permissions off**. Sending a room does not need
-   either permission. Keep the token private.
+   Leave **both direct-action permissions off**. Neither sending a room nor
+   recording a model binding needs either permission. Send needs neither
+   direct-action permission. Keep the token private.
 2. Click **Connect** in Revit, choose **Connect**, and paste the token. The
    button checks the connection before storing it. Your Windows account
    encrypts the saved token; another Windows user must connect for themselves.
@@ -64,15 +66,28 @@ in `%APPDATA%\Craydl\revit\config.json`; do not put a token in that file.
 2. Search by job name or address. Choose the job and check its name, customer,
    location and status. At most 20 results appear; cancel and enter more of the
    name or address if needed.
-3. Confirm the link. If the model already has a job, the button shows it and asks
-   before replacing it. Check carefully before switching jobs: changing the job
-   ID in Project Information does not clear or replace room IDs.
-4. If `Craydl_JobID` or `Craydl_RoomID` is missing or not bound to the right
-   category, the confirmation names the fields to add or complete. The button
-   binds them under Identity Data and writes the job ID in one undo step,
-   **Craydl: link job**. If a field has the same name but a different identity,
-   Link Job and Match Rooms both stop; ask your model manager to resolve the
-   conflict.
+3. If your Craydl server records model bindings, choose the phase that holds
+   the new work. For a survey or as-built model, choose the phase it is drawn
+   in. Then say whether the model holds **New work** or **A survey only,
+   nothing designed yet**. If the file has design options, choose the one
+   that holds the new work, or choose **Main model**. Review your choices
+   and confirm. Craydl records the file and those choices as the job's model
+   binding. Linking another file to the same job moves the active binding to
+   that file. If the model already has a job, the button shows it before you
+   confirm. Changing jobs does not clear or replace room IDs.
+4. The confirmation lists any fields to add or complete: `Craydl_JobID`,
+   `Craydl_RoomID`, `Craydl_SelectionID`, `Craydl_ProductID` and
+   `Craydl_BindingID`. Link Job binds missing fields under Identity Data and
+   writes the job ID and, when recorded in Craydl, the binding ID to Project
+   Information in one Revit undo step, **Craydl: link job**. Send to Craydl
+   reads the selection and product IDs. No bridge button fills either ID. If a
+   field has the same name but a different identity, Link Job and Match Rooms
+   both stop; ask your model manager to resolve the conflict.
+
+If your server does not record model bindings, Link Job skips the phase, survey
+and design option questions. You still confirm the job and link it in Revit, but
+nothing is written to Craydl. Switching jobs in that case clears the old binding
+ID in the model.
 
 ## Match rooms
 
@@ -81,8 +96,10 @@ modeled, or picking up where you left off. You can run it again as often as need
 
 1. Finish editing any design option. Click **Match Rooms** in the connected
    project with its job linked.
-2. Choose the phase for **new** rooms. The last phase is the starting choice.
-   Existing rooms and their Craydl IDs are checked across **all phases**.
+2. Choose the phase for **new** rooms. The starting choice is the phase recorded
+   in this model's binding if that phase is still in the model; otherwise it is
+   the last phase. Existing rooms and their Craydl IDs are checked across **all
+   phases**.
 3. Check the job name, location, phase and counts. If any Craydl fields are
    missing or partly bound, the window names what Apply will add or complete.
    Review each Craydl room that still needs a decision:
@@ -152,6 +169,39 @@ If no rooms need a decision or you cancel, the report still lists anything
 that needs review. The starter-room count is informational; remove only the
 template leftovers you do not need.
 
+## Send the model to Craydl
+
+1. Connect and use **Link Job** to confirm the model, the phase that holds the
+   new work and the design option, if any. A model marked survey only has
+   nothing to send. Run **Match Rooms** first to help Craydl put more items in
+   rooms.
+2. Click **Send to Craydl**. It sends only the bound model's new work in the
+   confirmed phase and option, including applicable main-model work: products,
+   in-place pieces, rooms and materials used in that phase. It does not send
+   walls, floors or nested parts.
+3. Review the job, phase, option and counts, including items outside rooms and
+   what was left out. Choose **Yes** to send, or **No** to cancel. Craydl keeps
+   each successful send as a new numbered model version. Nothing in the model
+   changes.
+4. If the send stops partway through, follow the message and run **Send to
+   Craydl** again. Starting a new send sets aside an unfinished version. If
+   completion was uncertain, check the job's model versions first and send again
+   only if the version was not completed.
+
+### After you send
+
+Someone on the job reviews the proposals under **From the Revit model** in
+**Selections → Designer**. Items appear under the Craydl room when their model
+room is matched. Run **Match Rooms** before sending to give the reviewer more
+items they can place directly. Library stand-ins and render props are marked
+**Probably not chosen** so the reviewer can check before using them.
+See [Review selections from the Revit model](selections-from-the-model.md) for
+what the reviewer sees and how they add items to the job.
+
+Sending and reviewing do not change the model. Accepting a proposal records the
+source elements in Craydl but does not stamp the model with the selection or
+catalog product.
+
 ## Check a model
 
 Run **Check Model** after linking and matching rooms, after placing rooms and products,
@@ -172,8 +222,9 @@ many more distinct examples were left out. Nothing in the report fixes the model
 
 | Finding | What it means | What to do |
 | --- | --- | --- |
-| Craydl fields missing (FIX) | The Craydl fields are missing or not bound correctly. | Use Link Job to add the missing fields. |
+| Craydl fields missing (FIX) | The job ID or room ID field is missing or not bound correctly. | Use Link Job to add the missing fields. |
 | Model not linked (FIX) | The model has no valid Craydl job ID. | Connect and use Link Job to select the right job. |
+| Job link has no binding ID (NOTE) | The model has a valid Craydl job ID but no binding ID. | Where Craydl records model bindings, run Link Job to confirm the phase that holds the new work. |
 | No rooms with an area in the chosen phase (FIX) | None of the rooms in that phase has an area. | Place the rooms that are waiting or run the check on the phase that holds the rooms. |
 | Starter rooms left over (NOTE) | Unstamped starter rooms, such as Bed 1 or Garage, have no area. | Place the ones you need and remove the leftovers by hand. |
 | Rooms waiting to be placed (NOTE) | These rooms already have Craydl IDs but have no area, in any phase. | Use Revit's Room tool to place them or check their boundaries if they already have a location. |
@@ -200,9 +251,11 @@ a model number. The report is a readiness check, not a complete audit or proof
 of a live Craydl connection. If **Elements that could not be read** is nonzero,
 review the model and check again; the report is incomplete for those elements.
 
-After the report you may save a **snapshot**. It is a UTF-8 JSON file containing
-what the check read, including this job's room and product names and project
-information. Choose Yes and a folder; the button shows the full file path.
+After the report you may save a **snapshot**. It is a UTF-8 JSON file in
+version 3 (`craydl.revit.snapshot/3`). It contains what the check read, including
+this job's room and product names, project information, binding ID, design
+options, and any selection or product IDs on items. Choose Yes and a folder;
+the button shows the full file path.
 Keep the file private as you would the model. It stays on this PC and is sent
 nowhere by the button. No ends quietly. Cancelling a choice or the folder picker
 changes nothing. A read or file-write error is reported; the model is never edited.
@@ -214,10 +267,10 @@ The snapshot is not a Revit backup and saving it does not save the model.
    are added when you link a project to a job. Do not link the template itself.
 2. Run **Check Model → Check this template**. A `.rte` path starts with that mode
    selected. You can also choose it yourself. No new-work phase is requested.
-3. Read the template report. A clean template has no job ID, no Craydl room IDs
-   and no rooms. **Template linked to a job**, **Template rooms with Craydl IDs**
-   and **Rooms in the template** are FIX findings. Clear project-specific job
-   and room IDs and remove project rooms by hand in Revit, with your model manager.
+3. Read the template report. A clean template has no job ID, binding ID,
+   Craydl room IDs or rooms. A job or binding ID in the template, rooms with
+   Craydl IDs, and rooms in the template are FIX findings. Clear project-specific
+   IDs and remove project rooms by hand in Revit, with your model manager.
    **Project fields filled in** is a NOTE about client or status values;
    **Products in the template** is a NOTE about product instances, and
    **Repeated material names** asks you to review duplicate material names.
