@@ -1,15 +1,47 @@
 # Revit bridge how-to
 
-Use these tools to match a Craydl job's room list with a Revit 2025 project.
-You choose what to apply, including which rooms to add to the job in Craydl.
-The tools never save or sync the model. Save or sync yourself when you are ready.
+Use these tools to match a Craydl job's room list with a Revit project.
+The buttons have been checked in **Revit 2025**. The **Revit 2027** check
+is still open. You choose what to apply, including which rooms to add to the
+job in Craydl. The tools never save or sync the model. Save or sync yourself
+when you are ready.
+
+> **Use the project's Revit version.** If you open a 2025 cloud project in
+> 2027, do not accept an upgrade. Ask your model manager first.
+> [Autodesk upgrades cloud models for the whole project](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-Cloud/files/GUID-166E90D0-90B9-45F0-AB21-535DA18F5B4F.htm),
+> so everyone working on those models would then need 2027.
 
 ## Install
 
-1. Install **pyRevit 7.0** with its IronPython 2.7 engine for Revit 2025,
-   including the pyRevit CLI. Ask your model manager if you do not have it.
-2. Close Revit. If you previously copied `Craydl.extension` by hand, move that
-   folder out of `%APPDATA%\pyRevit\Extensions` first (keep it as a backup).
+One pyRevit installation serves both years. Attach it to **each** Revit
+version. Both years share one copy of `Craydl.extension` and one saved
+connection per Windows user.
+
+### Attach pyRevit to Revit 2025 and 2027
+
+1. Close all Revit windows. For **Revit 2027**, install or update to
+   **pyRevit 7.1 or later**, including the CLI and IronPython 2.7 engine.
+   This applies even if 2025 is already set up. For 2025 alone, pyRevit 7.0
+   with the same engine and CLI is also an option.
+2. In a Windows terminal, run `pyrevit clones` to find the installation's
+   name and `pyrevit attached` to see which years already use it.
+3. Attach any missing year. For 2027, run the command below, replacing
+   `master` with the name from `pyrevit clones`. In pyRevit 7.1, `default`
+   selects IronPython 2.7.12.
+
+   ```powershell
+   pyrevit attach master default 2027
+   ```
+
+   For 2025, use the same command with `2025` instead of `2027`. Run
+   `pyrevit attached` again to verify each year.
+   See [pyRevit 7.1's CLI usage](https://github.com/pyrevitlabs/pyRevit/blob/b3470c90dcd949658bd3bfb071b3ece44cd58004/dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt).
+
+### Install the Craydl buttons once
+
+1. **Already using Craydl in 2025?** Skip to step 2. Otherwise, if replacing
+   a hand-copied `Craydl.extension`, move that folder out of
+   `%APPDATA%\pyRevit\Extensions` first (keep it as a backup).
    In a Windows terminal, install from the public Git URL:
 
    ```powershell
@@ -17,7 +49,7 @@ The tools never save or sync the model. Save or sync yourself when you are ready
    ```
 
    This installs a Git-backed `Craydl.extension`; no GitHub login is required.
-3. Restart Revit, or reload pyRevit. Look for **Craydl → Bridge** and the five
+2. Open each Revit version and look for **Craydl → Bridge** and the five
    buttons: **Connect**, **Link Job**, **Match Rooms**, **Send to Craydl** and
    **Check Model**.
 
@@ -29,7 +61,6 @@ Close Revit, run the following in a Windows terminal, then reopen Revit:
 pyrevit extensions update Craydl
 ```
 
-Install/update syntax is checked against [pyRevit 7.0's CLI usage](https://github.com/pyrevitlabs/pyRevit/blob/ccc49398b26fece01eb16ac3c773070c86d9becc/dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt).
 Do not edit the installed files: updates replace them. The public repository is
 an automatically generated mirror of the released extension, not a source repo.
 Changes are made only in craydl-app, and published from `production` by CI.
@@ -44,6 +75,9 @@ A hand-copied folder cannot update through Git: replace the whole folder with a
 new released copy, or remove it before switching to URL installation.
 
 ## Connect
+
+If you already connected in 2025, open **Connect** in 2027 to check the saved
+connection. You do not need a second token. **Disconnect** affects both years.
 
 1. In Craydl, open **Settings → Connected Agents** and create your own token.
    Leave **both direct-action permissions off**. Neither sending a room nor
@@ -88,6 +122,10 @@ If your server does not record model bindings, Link Job skips the phase, survey
 and design option questions. You still confirm the job and link it in Revit, but
 nothing is written to Craydl. Switching jobs in that case clears the old binding
 ID in the model.
+
+After a project upgrade, if **Link Job** or **Check Model** says the job is
+bound to another model, first confirm you have the right file and job. Then
+run **Link Job** again to bind the upgraded file.
 
 ## Match rooms
 
