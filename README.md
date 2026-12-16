@@ -49,9 +49,9 @@ connection per Windows user.
    ```
 
    This installs a Git-backed `Craydl.extension`; no GitHub login is required.
-2. Open each Revit version and look for **Craydl → Bridge** and the five
-   buttons: **Connect**, **Link Job**, **Match Rooms**, **Send to Craydl** and
-   **Check Model**.
+2. In each Revit version, open **Craydl** and look for **Connect**, **Link Job**,
+   **Match Rooms**, **Send to Craydl** and **Check Model** on the **Bridge** panel
+   and **Export Drawings** on the **Drawings** panel.
 
 ### Update
 
@@ -233,7 +233,7 @@ Someone on the job reviews the proposals under **From the Revit model** in
 room is matched. Run **Match Rooms** before sending to give the reviewer more
 items they can place directly. Library stand-ins and render props are marked
 **Probably not chosen** so the reviewer can check before using them.
-See [Review selections from the Revit model](selections-from-the-model.md) for
+See [Review selections from the Revit model](../selections-from-the-model.md) for
 what the reviewer sees and how they add items to the job.
 
 Sending and reviewing do not change the model. Accepting a proposal records the
@@ -320,3 +320,26 @@ The snapshot is not a Revit backup and saving it does not save the model.
    **Link Job**, **Match Rooms**, then **place the rooms** using Revit's room
    tools. Run the model check with the correct new-work phase. Save or sync
    the project yourself when ready.
+
+## Export drawings
+
+1. In Revit 2022 or later, open the project and use **Connect** and **Link Job**
+   on the **Bridge** panel. Save the model first. For a workshared model, save
+   and sync with central so the drawings include the team's latest changes.
+   The button never edits, saves or syncs your model.
+2. Go to **Craydl → Drawings** and choose **Export Drawings**. Check the job,
+   sheet and view counts, then review who requested each export, when, and how
+   many PDFs and DWGs they asked for.
+3. Choose **Yes** to send the sheet and view list and export the requested
+   drawings, or **No** to send nothing. If there are no requests yet, send the
+   list so the project manager can choose drawings in Craydl. Run the button
+   again when the project manager tells you a request is ready.
+4. Revit stays busy during export. Each PDF uses the sheet's paper size. If
+   the studio's DWG setup isn't available, Revit uses its default DWG settings
+   and Craydl flags that DWG for the project manager.
+
+Check the final counts and any failures. Craydl puts the drawings in new dated
+folders in the job's Drive. For a partial export, ask the project manager to
+check **Drawings** on the job, then request only the missing drawings after you
+fix the problem. Run **Export Drawings** for that new request. If Craydl didn't
+confirm a step, check the status with the project manager before trying again.
