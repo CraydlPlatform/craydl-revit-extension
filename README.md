@@ -389,3 +389,20 @@ Publishing creates a version everyone on the Forma project can see. It does
 - **Server can't publish or read the job:** Check your connection and that you
   can open the job in Craydl. If the problem persists, give the message to your
   Craydl admin to check access and server support.
+
+## When you publish to Forma
+
+Within minutes of publishing a linked model to Forma, Craydl reads the placed
+rooms and products in the phase you chose in **Link Job**. You don't need to
+press another button. Craydl never changes your model.
+
+The publish appears as a new model version in Craydl. If no one has used
+**Send to Craydl** on this job, you'll also see its proposals in **Selections**.
+After the first send, Craydl keeps the proposals from Revit until the next send.
+Craydl doesn't record a publish older than your last **Send to Craydl**.
+
+Place every room on the plan before you publish. Craydl can't read unplaced
+rooms, which room each item is in, materials or design options from Forma.
+Use **Send to Craydl** in Revit to send those details. If you chose a design
+option in **Link Job**, use **Send to Craydl** instead of relying on the publish.
+Craydl doesn't read survey-only models.
