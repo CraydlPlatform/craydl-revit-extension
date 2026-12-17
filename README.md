@@ -50,8 +50,9 @@ connection per Windows user.
 
    This installs a Git-backed `Craydl.extension`; no GitHub login is required.
 2. In each Revit version, open **Craydl** and look for **Connect**, **Link Job**,
-   **Match Rooms**, **Send to Craydl** and **Check Model** on the **Bridge** panel
-   and **Export Drawings** on the **Drawings** panel.
+   **Match Rooms**, **Send to Craydl** and **Check Model** on the **Bridge** panel,
+   **Export Drawings** on the **Drawings** panel and **Publish to Forma** on the
+   **Forma** panel.
 
 ### Update
 
@@ -343,3 +344,48 @@ folders in the job's Drive. For a partial export, ask the project manager to
 check **Drawings** on the job, then request only the missing drawings after you
 fix the problem. Run **Export Drawings** for that new request. If Craydl didn't
 confirm a step, check the status with the project manager before trying again.
+
+## Publish to Forma
+
+Use **Craydl → Forma → Publish to Forma** for a workshared cloud model.
+Publishing creates a version everyone on the Forma project can see. It does
+**not** sync your work. Forma publishes the last state synchronized with central.
+
+1. Open the project in Revit. On **Craydl → Bridge**, use **Connect** with your
+   own Craydl token and **Link Job** to confirm the job and model. You don't
+   need either direct-action permission.
+2. Under **Collaborate → Publish Settings**, tick the sheet set you're issuing.
+   Save and sync with central before you publish. The button never edits, saves
+   or syncs the model.
+3. Choose **Publish to Forma**. Check the model and job, the sheet and view
+   counts, the latest version, the last publish Craydl asked for and the last
+   sync it heard about. If no sheets are ticked, Forma will publish no drawings.
+   If Revit can't read the settings, check them yourself. Choose **No** to go
+   back and make changes, or **Yes** to publish.
+4. **Publishing started** means Forma is working, not that the new version is
+   ready. In a few minutes, click again to see the new version and the last
+   publish requested, then choose **No**. You can also check the job's **Forma
+   model** screen in Craydl. If Craydl isn't sure the request went through,
+   check there before asking again.
+
+### If publishing stops
+
+- **Wrong model type:** Open a cloud project, not a family or a local copy.
+  A cloud model without worksharing publishes when you save it.
+- **Connect or Link Job:** Run the named button on **Bridge**. If there's no
+  binding or Craydl has no cloud IDs, run **Link Job** on the cloud model.
+  If a different model is bound, check with the PM which one to use before
+  linking again. Allow a few minutes for Craydl to find it in Forma.
+- **Unsaved changes:** Save and sync with central, then try again.
+- **No Autodesk connection, no account selected or sign-in expired:** Ask a
+  company admin to connect Autodesk, choose the Forma account or sign in again
+  in Craydl under **Settings → Integrations**.
+- **Model not linked to Forma:** A PM or admin can pick it on the job's
+  **Forma model** screen, or a company admin can choose **Scan now** under
+  **Settings → Integrations**.
+- **Permission denied:** Ask a PM, admin or studio user to publish. If Autodesk
+  refuses the request, ask the company admin to check that the connected
+  Autodesk user has access to the project and can publish the model.
+- **Server can't publish or read the job:** Check your connection and that you
+  can open the job in Craydl. If the problem persists, give the message to your
+  Craydl admin to check access and server support.
