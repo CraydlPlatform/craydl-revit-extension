@@ -43,6 +43,9 @@ def state(records, stamp, identity):
     binding_id = _guid(record.get("id"))
     bound_model = _guid(record.get("cloud_model_guid"))
     open_model = _guid(identity.get("cloud_model_guid"))
+    # A binding recorded in Forma has not been stamped into Revit yet.
+    if not stamp and binding_id and bound_model and bound_model == open_model:
+        return {"state": "bound", "binding": record, "needs_stamp": True}
     stamp_matches = binding_id and binding_id == _guid(stamp)
     cloud_differs = bound_model and open_model and bound_model != open_model
     return {
@@ -86,7 +89,10 @@ def write_request(found, job_id, current_job_id, choice, identity):
     if all(identity.get(field) for field in _CLOUD_FIELDS):
         cloud = {field: identity[field] for field in _CLOUD_FIELDS}
 
-    if found["state"] == "bound" and _guid(job_id) == _guid(current_job_id):
+    needs_stamp = found.get("needs_stamp")
+    if found["state"] == "bound" and (
+        needs_stamp or _guid(job_id) == _guid(current_job_id)
+    ):
         record = found["binding"]
         changes = {}
         if phase != (record.get("phase") or ""):
@@ -97,7 +103,8 @@ def write_request(found, job_id, current_job_id, choice, identity):
             changes["design_option"] = option
         if not any(record.get(field) for field in _CLOUD_FIELDS):
             changes.update(cloud)
-        if not changes:
+        # A no-op can exit Link Job before it writes the missing stamp.
+        if not changes and not needs_stamp:
             return None
         return "update", dict(
             changes, job_id=job_id, binding_id=record.get("id"), model_title=title
